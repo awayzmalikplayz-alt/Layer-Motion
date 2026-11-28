@@ -195,8 +195,8 @@ $('cur').onchange=function(e){cur=e.target.value;upd();render()};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function hx(h){return /^#[0-9a-f]{6}$/i.test(h)?h:'#888888'}
-var STAFF=false,IS_OWNER=null,ART=null,ASSETS=null,SHAPES=Object.keys(SH).map(function(k){return [k,k.charAt(0).toUpperCase()+k.slice(1)]});
-(async function(){var o=false;try{var C=window.claude;if(C){var u=await C.use('user');o=u?!!((await u.isOwner())||(await u.canEdit())):false;if(o){ART=await C.use('artifact');ASSETS=await C.use('assets')}}}catch(e){o=false}IS_OWNER=o;try{STAFF=sessionStorage.getItem('lm-staff')==='1'}catch(e){}drawStaff();if(/^(admin|dashboard)$/.test(route()))render()})();
+var PW='',STAFF=false,IS_OWNER=null,ART=null,ASSETS=null,SHAPES=Object.keys(SH).map(function(k){return [k,k.charAt(0).toUpperCase()+k.slice(1)]});
+(async function(){var o=false;try{var C=window.claude;if(C){var u=await C.use('user');o=u?!!((await u.isOwner())||(await u.canEdit())):false;if(o){ART=await C.use('artifact');ASSETS=await C.use('assets')}}}catch(e){o=false}IS_OWNER=o;try{STAFF=sessionStorage.getItem('lm-staff')==='1';PW=sessionStorage.getItem('lm-pw')||''}catch(e){}drawStaff();if(/^(admin|dashboard)$/.test(route()))render()})();
 function toData(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var m=800,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);var d=c.toDataURL('image/webp',.82);if(d.indexOf('data:image/webp')!==0)d=c.toDataURL('image/jpeg',.82);ok(d)};im.onerror=function(){URL.revokeObjectURL(u);no(new Error('not a valid image'))};im.src=u})}
 function msg(s){var m=$('a-msg');if(m){m.textContent=s;m.style.color='var(--ink)';m.style.fontWeight='600';try{m.scrollIntoView({block:'nearest'})}catch(e){}}}
 function opt(list,v){return list.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')}
@@ -210,7 +210,7 @@ function closeLogin(){$('login').hidden=true;$('scrim').classList.remove('open')
 function drawStaff(){var b=$('staffbox');if(!b)return;$('adminlink').hidden=!STAFF;
 if(STAFF){b.innerHTML='<div class="lbl">Signed in as <b>'+esc(ADMIN)+'</b> (Admin)</div><button class="btn" id="godash" style="margin-top:0">Dashboard</button><button class="btn alt" id="logout">Log out</button>';
 $('godash').onclick=function(){$('pop').hidden=true;location.hash='#dashboard'};
-$('logout').onclick=function(){STAFF=false;try{sessionStorage.removeItem('lm-staff')}catch(e){}drawStaff();if(/^(admin|dashboard)$/.test(route()))location.hash='#all'}}
+$('logout').onclick=function(){STAFF=false;PW='';try{sessionStorage.removeItem('lm-staff');sessionStorage.removeItem('lm-pw')}catch(e){}drawStaff();if(/^(admin|dashboard)$/.test(route()))location.hash='#all'}}
 else{b.innerHTML='<div class="lbl">Staff</div><button class="btn" id="stafflogin" style="margin-top:0">Login as staff</button>';$('stafflogin').onclick=openLogin}}
 function admin(){var A=$('app');
 if(!STAFF){A.innerHTML='<main><h1>Dashboard</h1><div class="empty">Log in as staff to open the dashboard.</div><button class="btn" id="goin" style="max-width:260px">Login as staff</button></main>';$('goin').onclick=openLogin;return}
@@ -231,9 +231,10 @@ R.addEventListener('click',function(e){var b=e.target,w=b.closest('[data-i]');if
 if(!b.dataset.del)return;if(b.dataset.sure){P.splice(+w.dataset.i,1);admin()}else{b.dataset.sure=1;b.textContent='Click again to delete'}});
 $('a-add').onclick=function(){var m=0;P.forEach(function(p){m=Math.max(m,p.id)});P.push({id:m+1,n:'New product',c:'tops',t:'tee',col:'Black',h:'#1b1b1b',p:1000});admin();msg('Added at the bottom of the list.')}}
 $('a-pub').onclick=async function(){
-var st=JSON.stringify({brand:BRAND,tag:TAG,note:NOTE,wa:WA,admin:ADMIN,products:P}).replace(/</g,'\\u003c');
+var obj={t:Date.now(),brand:BRAND,tag:TAG,note:NOTE,wa:WA,admin:ADMIN,products:P},st=JSON.stringify(obj).replace(/</g,'\\u003c');
 var html=SRC.replace(/(<script id="state" type="application\/json">)[\s\S]*?(<\/script>)/,function(m,a,b){return a+st+b}).replace(/<title>[\s\S]*?<\/title>/,function(){return '<title>'+esc(BRAND)+'</title>'});
-if(!ART){try{var bl=new Blob([html],{type:'text/html'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='Layer_Motion.html';document.body.appendChild(a);a.click();a.remove();msg('Saved! Updated file Layer_Motion.html download ho gayi. Isay apni hosting/website par upload karein ya Claude mein artifact par dobara publish karein, tab changes live honge.')}catch(x){msg('Could not save: '+((x&&x.message)||'unknown error'))}return}
+msg('Publishing…');try{var rr=await fetch('/.netlify/functions/store',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:PW,state:obj})});if(rr.ok){msg('Published ✓ Sab visitors ko naya page nazar aayega (reload karke check karein).');return}if(rr.status===401){msg('Password expire ho gaya. Log out karke dobara staff login karein.');return}if(rr.status!==404){var ej={};try{ej=await rr.json()}catch(e){}msg('Server error: '+(ej.error||rr.status));return}}catch(e){}
+if(!ART){try{var bl=new Blob([html],{type:'text/html'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='Layer_Motion.html';document.body.appendChild(a);a.click();a.remove();msg('Saved! Updated file Layer_Motion.html download ho gayi. Is browser mein changes reload ke baad bhi rahenge. Dusron ko dikhane ke liye ye nayi file apni website par upload karein.')}catch(x){msg('Could not save: '+((x&&x.message)||'unknown error'))}return}
 msg('Publishing…');try{await ART.publish(html);msg('Published ✓ Changes live ho gaye. Page reload karke check karein.')}catch(x){msg(x&&x.code==='conflict'?'The page changed elsewhere. Reload and try again.':'Could not publish: '+((x&&x.message)||'unknown error'))}}}
 $('logo').textContent=BRAND;document.title=BRAND;
 $('note').textContent=NOTE;
@@ -244,10 +245,14 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){$('pop').hi
 $('scrim').addEventListener('click',closeLogin);$('cancel').onclick=closeLogin;
 $('sname').addEventListener('keydown',function(e){if(e.key==='Enter')$('dosign').click()});
 $('spass').addEventListener('keydown',function(e){if(e.key==='Enter')$('dosign').click()});
-$('dosign').onclick=function(){var m=$('smsg');
-if($('spass').value!=='shahnawaz'){m.textContent='Wrong password. Try again.';return}
-STAFF=true;try{sessionStorage.setItem('lm-staff','1')}catch(e){}$('spass').value='';$('sname').value='';closeLogin();drawStaff();if(route()==='dashboard')render();else location.hash='#dashboard'}})();
+$('dosign').onclick=async function(){var m=$('smsg'),pw=$('spass').value;if(!pw){m.textContent='Password likhein.';return}m.textContent='Checking…';var res='net';
+try{var r=await fetch('/.netlify/functions/store',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:pw,check:true})});res=r.ok?'ok':(r.status===401?'bad':(r.status===404?'net':'err'))}catch(e){res='net'}
+if(res==='bad'){m.textContent='Wrong password. Try again.';return}
+if(res==='err'){m.textContent='Server ka masla: Netlify mein ADMIN_PASSWORD set karke dobara deploy karein.';return}
+if(res==='net'&&!ART){m.textContent='Server abhi set nahi hua. Netlify par Function deploy karein.';return}
+STAFF=true;PW=pw;try{sessionStorage.setItem('lm-staff','1');sessionStorage.setItem('lm-pw',pw)}catch(e){}$('spass').value='';$('sname').value='';closeLogin();drawStaff();if(route()==='dashboard')render();else location.hash='#dashboard'}})();
 window.addEventListener('hashchange',render);upd();render();
+(async function(){try{var r=await fetch('/.netlify/functions/store',{cache:'no-store'});if(!r.ok)return;var d=await r.json();if(!d||!d.products)return;P=d.products;BRAND=d.brand||BRAND;TAG=d.tag||TAG;NOTE=d.note==null?'':d.note;WA=d.wa||WA;ADMIN=d.admin||ADMIN;$('logo').textContent=BRAND;document.title=BRAND;$('note').textContent=NOTE;render()}catch(e){}})();
 </script>
 </body>
 </html>
