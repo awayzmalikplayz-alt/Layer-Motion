@@ -405,7 +405,7 @@ function runway(){var L=rwList(),n=L.length;if(!n)return '';
 return '<section class="rw" id="rw" aria-label="'+esc(RWT)+'"><div class="rwh"><h2>'+esc(RWT)+'</h2><p>Swipe or use the arrows. Tap the middle photo to open the product.</p></div><div class="rws" id="rws" tabindex="0" role="group" aria-label="'+esc(RWT)+'">'+L.map(function(p,i){return '<button class="rwi" data-r="'+i+'" aria-label="'+esc(p.n)+'"><img src="'+(p.rwi||p.img)+'" alt="'+esc(p.n)+'" draggable="false">'+(sold(p)?'<span class="so">Sold out</span>':'')+'</button>'}).join('')+'</div><div class="rwc"><div class="rwn" id="rwn"></div><a class="btn" id="rwa" href="#all">View product</a></div>'+(n>1?'<div class="rwf"><button class="gn2" id="rwp" aria-label="Previous look">←</button><div class="rwp" id="rwb">'+L.map(function(p,i){return '<button data-b="'+i+'" aria-label="Go to '+esc(p.n)+'"></button>'}).join('')+'</div><span class="rwk" id="rwk"></span><button class="gn2" id="rwx" aria-label="Next look">→</button></div>':'')+'</section>'}
 function rwInit(){var st=$('rws');if(!st)return;var L=rwList(),n=L.length,items=[].slice.call(st.querySelectorAll('.rwi'));if(!n)return;if(RWI>=n)RWI=0;
 var bars=[].slice.call(document.querySelectorAll('#rwb button'));
-var reduce=false,mq={matches:false};try{reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;mq=matchMedia('(max-width:700px)')}catch(e){}
+var reduce=false,mq={matches:false};try{mq=matchMedia('(max-width:700px)')}catch(e){}
 if(window.__rwraf)cancelAnimationFrame(window.__rwraf);if(window.__rwio)window.__rwio.disconnect();
 var DRIFT=.2,wrap=n>2,pos=RWI,cur=-1,vel=0,hold=0,vis=false,down=false,tw=null,app=reduce?1:0,appT=null,started=reduce,opn=0,opT=null,opId=null,last=0,W=0;
 function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
@@ -434,7 +434,7 @@ if(opT!==null){var t2=Math.min((ts-opT)/430,1);opn=eo(t2);if(t2>=1){opT=null;loc
 if(tw){var k=Math.min((ts-tw.t0)/tw.dur,1);pos=tw.p0+tw.dl*ease(k);if(k>=1)tw=null}
 else{var on=!reduce&&n>1&&vis&&app>.99&&!document.hidden&&!down&&Date.now()>=hold&&opT===null;vel+=((on?DRIFT:0)-vel)*Math.min(1,dt*1.5);pos+=vel*dt}
 if(wrap)pos=mod(pos,n);draw()}
-function ug(j){if(opT!==null)return;hold=Date.now()+5000;vel=0;var dl=wrap?mod(j-pos+n/2,n)-n/2:mod(j,n)-pos;tw={t0:performance.now(),p0:pos,dl:dl,dur:reduce?200:clamp(600+Math.abs(dl)*250,700,1300)}}
+function ug(j){if(opT!==null)return;hold=Date.now()+5000;vel=0;var dl=wrap?mod(j-pos+n/2,n)-n/2:mod(j,n)-pos;tw={t0:performance.now(),p0:pos,dl:dl,dur:clamp(900+Math.abs(dl)*300,1000,1700)}}
 function openLook(id){if(opT!==null)return;if(reduce){location.hash='#product-'+id;return}opId=id;tw=null;var sec=$('rw');if(sec)sec.classList.add('rwo');opT=performance.now()}
 if('IntersectionObserver' in window){window.__rwio=new IntersectionObserver(function(es){es.forEach(function(e){vis=e.isIntersecting})},{threshold:.35});window.__rwio.observe(st)}else vis=true;
 draw();window.__rwraf=requestAnimationFrame(frame);
